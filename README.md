@@ -1,0 +1,37 @@
+# Hisab
+
+Tracks my monthly income and expenses, and shows how much of one shared bank
+account is mine and how much is my brother's, so nothing is counted by hand.
+Everything is saved on the phone (IndexedDB). There is no server or login.
+
+## Commands
+
+Needs Node 22.12 or newer.
+
+- `npm install`: install packages
+- `npm run dev`: run it on this computer
+- `npm test`: test the calculations and backups
+- `npm run build`: type-check and build into `dist/`
+- `npm run preview`: try the finished build, including offline use
+
+## Put it online (Cloudflare Pages)
+
+Upload the `dist` folder as a Pages project, or connect a Git repository with
+build command `npm run build` and output directory `dist`.
+
+Always publish updates to the **same project and address**. The browser ties saved
+entries to the address, so a new address starts empty (use a backup to move).
+
+## Install on a phone
+
+Put it online first: phones only install from an `https://` address. Then open
+that address in Chrome (Android) or Safari (iPhone) and tap **Install app**.
+
+## Where things are
+
+- `src/lib/calculations.ts`: every balance and income calculation
+- `src/lib/storage.ts`: saving and reading on the phone
+- `src/lib/backup.ts`: JSON backup, import checks and CSV
+- `src/screens/`: one file per screen
+- `src/lib/install.svelte.ts`: the Install app button
+- `src/app.css`: theme colours, light and dark

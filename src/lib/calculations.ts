@@ -1,0 +1,108 @@
+import type { Entry, EntryType, Owner, Settings } from './model'
+import { money } from './money'
+
+type AmountChange = Pick<Entry, 'owner' | 'type' | 'amountPaise'>
+type Opening = Pick<Settings, 'myOpeningPaise' | 'brotherOpeningPaise'>
+
+function signedAmount(entry: AmountChange): bigint {
+  const amount = BigInt(entry.amountPaise)
+  return entry.type === 'in' ? amount : -amount
+}
+
+export function calculateBalances(settings: Opening, entries: readonly AmountChange[]) {
+  const owners = {
+    me: BigInt(settings.myOpeningPaise),
+    brother: BigInt(settings.brotherOpeningPaise),
+  }
+  for (const entry of entries) owners[entry.owner] += signedAmount(entry)
+  return { ...owners, total: owners.me + owners.brother }
+}
+
+/** Balances as they would be once `change` is saved, replacing the entry with the same id if it exists. */
+export function previewBalances(settings: Opening, entries: readonly Entry[], change: AmountChange, id: string) {
+  return calculateBalances(settings, [...entries.filter((entry) => entry.id !== id), change])
+}
+
+export function overspendMessages({ me, brother }: { me: bigint; brother: bigint }): string[] {
+  const messages: string[] = []
+  if (me < 0n) messages.push(`You have used ${money(-me)} of your brother's money.`)
+  if (brother < 0n) messages.push(`Your brother has used ${money(-brother)} of your money.`)
+  return messages
+}
+
+/** One person's money in and out during a month (yyyy-mm). Opening balances are never income. */
+export function monthTotals(entries: readonly Entry[], owner: Owner, month: string) {
+  let income = 0n
+  let spent = 0n
+  for (const entry of entries) {
+    if (entry.owner !== owner || !entry.date.startsWith(month)) continue
+    if (entry.type === 'in') income += BigInt(entry.amountPaise)
+    else spent += BigInt(entry.amountPaise)
+  }
+  return { income, spent, left: income - spent }
+}
+
+const noteKey = (note: string) => note.trim().toLowerCase()
+
+/** Adds up entries with the same name, so each project or kind of expense is one line, largest first. */
+export function totalsByNote(entries: readonly Entry[], owner: Owner, type: EntryType, month: string) {
+  const groups = new Map<string, { name: string; total: bigint; count: number }>()
+  for (const entry of entries) {
+    if (entry.owner !== owner || entry.type !== type || !entry.date.startsWith(month)) continue
+    const key = noteKey(entry.note)
+    const group = groups.get(key) ?? { name: entry.note.trim(), total: 0n, count: 0 }
+    group.total += BigInt(entry.amountPaise)
+    group.count += 1
+    groups.set(key, group)
+  }
+  return [...groups.values()].sort((a, b) => (a.total === b.total ? 0 : a.total > b.total ? -1 : 1))
+}
+
+const usualNotes: Record<EntryType, string[]> = {
+  in: ['Project', 'Salary', 'Advance'],
+  out: ['Food', 'Travel', 'Recharge', 'Bills', 'Shopping'],
+}
+
+/** Names to offer as buttons: the ones used most recently, then common ones. */
+export function suggestNotes(sortedEntries: readonly Entry[], owner: Owner, type: EntryType, limit = 6): string[] {
+  const used = sortedEntries.filter((entry) => entry.owner === owner && entry.type === type && entry.note.trim())
+  const names = new Map<string, string>()
+  for (const name of [...used.map(({ note }) => note.trim()), ...usualNotes[type]]) {
+    if (names.size === limit) break
+    if (!names.has(noteKey(name))) names.set(noteKey(name), name)
+  }
+  return [...names.values()]
+}
+
+export function newestFirst(entries: readonly Entry[]): Entry[] {
+  return [...entries].sort((first, second) =>
+    second.date.localeCompare(first.date) ||
+    second.createdAt.localeCompare(first.createdAt) ||
+    second.id.localeCompare(first.id),
+  )
+}
+
+export function entriesByMonth(sortedEntries: readonly Entry[], filter: Owner | 'all') {
+  const groups = new Map<string, Entry[]>()
+  for (const entry of sortedEntries) {
+    if (filter !== 'all' && entry.owner !== filter) continue
+    const month = entry.date.slice(0, 7)
+    const group = groups.get(month) ?? []
+    group.push(entry)
+    groups.set(month, group)
+  }
+  return Array.from(groups, ([month, entries]) => ({
+    month, entries, ...monthTotals(sortedEntries, filter === 'brother' ? 'brother' : 'me', month),
+  }))
+}
+
+export function bankDifference(bankPaise: number, total: bigint): bigint {
+  return BigInt(bankPaise) - total
+}
+
+export function matchMessage(difference: bigint): string {
+  if (difference === 0n) return 'Matched'
+  return difference > 0n
+    ? `Your bank has ${money(difference)} more than the app.`
+    : `Your bank has ${money(-difference)} less than the app.`
+}

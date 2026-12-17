@@ -1,8 +1,9 @@
 <script lang="ts">
   import AmountField from '../components/AmountField.svelte'
   import Choice from '../components/Choice.svelte'
+  import Icon from '../components/Icon.svelte'
   import Screen from '../components/Screen.svelte'
-  import { app, markSaved } from '../lib/app.svelte'
+  import { app, markSaved, removeEntry } from '../lib/app.svelte'
   import { overspendMessages, previewBalances, suggestNotes } from '../lib/calculations'
   import { displayDate, isLocalDate } from '../lib/dates'
   import type { EntryType, Owner } from '../lib/model'
@@ -10,7 +11,7 @@
   import { go, goBack } from '../lib/router.svelte'
   import { failureMessage, newId, saveEntry } from '../lib/storage'
 
-  let { entryId, start }: { entryId?: string; start?: { type: EntryType; owner: Owner; paise?: number } } = $props()
+  let { entryId, start }: { entryId?: string; start?: { type: EntryType; owner: Owner } } = $props()
   // The form keeps its own copy, so it is read once when the screen opens.
   // svelte-ignore state_referenced_locally
   const original = entryId ? app.entries.find(({ id }) => id === entryId) : undefined
@@ -22,7 +23,7 @@
 
   let owner = $state<Owner>(original?.owner ?? initial?.owner ?? 'me')
   let type = $state<EntryType>(original?.type ?? initial?.type ?? 'in')
-  let amount = $state(original ? moneyInput(original.amountPaise) : initial?.paise ? moneyInput(initial.paise) : '')
+  let amount = $state(original ? moneyInput(original.amountPaise) : '')
   let date = $state(original?.date ?? app.today)
   let note = $state(original?.note ?? '')
   let submitted = $state(false)
@@ -41,6 +42,11 @@
       : undefined,
   )
   const people = $derived<Owner[]>(original && original.owner !== owner ? [owner, original.owner] : [owner])
+
+  async function remove() {
+    goBack()
+    await removeEntry(id)
+  }
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()
@@ -64,8 +70,8 @@
     <p class="mb-5">This entry no longer exists.</p>
     <button type="button" class="btn btn-main w-full" onclick={() => go('entries')}>See all entries</button>
   {:else}
-    <form class="space-y-5" novalidate onsubmit={submit}>
-      <AmountField label="Amount" bind:value={amount} autofocus={isNew && !initial?.paise} error={submitted ? parsed.error : undefined} />
+    <form class="card space-y-5" novalidate onsubmit={submit}>
+      <AmountField label="Amount" bind:value={amount} autofocus={isNew} error={submitted ? parsed.error : undefined} />
 
       <div>
         <label for="note" class="mb-1.5 block font-medium">{type === 'in' ? 'From which project or person?' : 'Spent on what?'} <span class="font-normal text-soft">(optional)</span></label>
@@ -73,7 +79,7 @@
         <div class="mt-2 flex flex-wrap gap-2">
           {#each suggestions as name (name)}
             <button type="button" aria-pressed={note.trim() === name} onclick={() => { note = note.trim() === name ? '' : name }}
-              class="min-h-11 max-w-full truncate rounded-full px-4 text-sm font-semibold {note.trim() === name ? 'bg-ink text-paper' : 'bg-tint'}">{name}</button>
+              class="min-h-11 max-w-full truncate rounded-full px-4 text-sm font-semibold {note.trim() === name ? 'bg-accent text-white' : 'bg-tint text-accent'}">{name}</button>
           {/each}
         </div>
       </div>
@@ -92,13 +98,13 @@
       </div>
 
       <div class="grid gap-3">
-        <Choice label="Income or expense" hideLabel bind:value={type}
+        <Choice label="Income or expense" hideLabel onCard bind:value={type}
           options={[{ value: 'in', label: 'Income' }, { value: 'out', label: 'Expense' }]} />
-        <Choice label="Whose money" hideLabel bind:value={owner}
+        <Choice label="Whose money" hideLabel onCard bind:value={owner}
           options={[{ value: 'me', label: 'Me' }, { value: 'brother', label: 'Brother' }]} />
       </div>
 
-      <div aria-live="polite" class="rounded-2xl bg-card px-4 py-3">
+      <div aria-live="polite" class="rounded-[0.875rem] bg-tint px-4 py-3">
         {#each people as person (person)}
           <p>
             {person === 'me' ? 'My money' : "Brother's money"} {preview ? 'will be' : 'is now'}
@@ -117,6 +123,9 @@
         <button type="button" class="btn btn-plain" onclick={goBack}>Cancel</button>
         <button class="btn btn-main" disabled={saving}>Save</button>
       </div>
+      {#if !isNew}
+        <button type="button" class="btn w-full text-danger" onclick={remove}><Icon name="trash" size={20} /> Delete entry</button>
+      {/if}
     </form>
   {/if}
 </Screen>

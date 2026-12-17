@@ -34,4 +34,6 @@ that address in Chrome (Android) or Safari (iPhone) and tap **Install app**.
 - `src/lib/backup.ts`: JSON backup, import checks and CSV
 - `src/screens/`: one file per screen
 - `src/lib/install.svelte.ts`: the Install app button
-- `src/app.css`: theme colours, light and dark
+- `src/app.css`: the green and white theme (option 3 in `designs/`)
+- `src/components/MonthChart.svelte`, `BalanceChart.svelte`: the charts
+- `public/icon.svg`, `src/components/Logo.svelte`: the logo (the PNG icons are made from it)

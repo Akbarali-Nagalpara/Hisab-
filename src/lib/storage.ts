@@ -1,6 +1,4 @@
 import Dexie, { liveQuery, type EntityTable } from 'dexie'
-import { bankDifference, calculateBalances } from './calculations'
-import { localDate } from './dates'
 import type { Backup, Entry, Ledger, Settings } from './model'
 
 type SettingsRow = Settings & { id: 'ledger' }
@@ -73,17 +71,6 @@ export async function deleteEntry(id: string): Promise<Entry | undefined> {
 
 export async function restoreEntries(entries: Entry[]) {
   await db.transaction('rw', db.entries, () => db.entries.bulkPut(entries))
-}
-
-export async function matchBank(paise: number): Promise<bigint> {
-  return db.transaction('rw', db.settings, db.entries, async () => {
-    const settings = await db.settings.get('ledger')
-    if (!settings) throw new LedgerError('Starting balances are missing.')
-    const { total } = calculateBalances(settings, await db.entries.toArray())
-    const difference = bankDifference(paise, total)
-    if (difference === 0n) await db.settings.update('ledger', { lastMatchedAt: localDate() })
-    return difference
-  })
 }
 
 export async function importBackup(backup: Backup) {

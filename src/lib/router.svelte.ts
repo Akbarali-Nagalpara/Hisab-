@@ -2,17 +2,17 @@ import { tick } from 'svelte'
 import type { EntryType, Owner } from './model'
 
 export type Route =
-  | { name: 'home' | 'month' | 'entries' | 'match' | 'settings' }
-  | { name: 'add'; type: EntryType; owner: Owner; paise?: number }
+  | { name: 'home' | 'month' | 'entries' | 'settings' }
+  | { name: 'add'; type: EntryType; owner: Owner }
   | { name: 'edit'; id: string }
 
 function readRoute(): Route {
-  const [name, id, owner, paise] = location.hash.replace(/^#\/?/, '').split('/')
+  const [name, id, owner] = location.hash.replace(/^#\/?/, '').split('/')
   if (name === 'add') {
-    return { name, type: id === 'out' ? 'out' : 'in', owner: owner === 'brother' ? 'brother' : 'me', paise: Number(paise) || undefined }
+    return { name, type: id === 'out' ? 'out' : 'in', owner: owner === 'brother' ? 'brother' : 'me' }
   }
   if (name === 'edit' && id) return { name, id: decodeURIComponent(id) }
-  if (name === 'month' || name === 'entries' || name === 'match' || name === 'settings') return { name }
+  if (name === 'month' || name === 'entries' || name === 'settings') return { name }
   return { name: 'home' }
 }
 

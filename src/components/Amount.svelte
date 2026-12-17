@@ -23,12 +23,12 @@
   // While moving, show whole rupees; once settled, show the exact amount.
   const text = $derived(shown.current === target ? exact : money(Math.round(shown.current / 100) * 100))
   const size = $derived(
-    exact.length <= 11 ? (large ? 'text-[min(3.25rem,12.5vw)]' : 'text-3xl')
+    exact.length <= 11 ? (large ? 'text-[min(2.875rem,12vw)]' : 'text-[1.75rem]')
     : exact.length <= 15 ? (large ? 'text-[min(2.25rem,9vw)]' : 'text-2xl')
     : 'text-xl',
   )
 </script>
 
-<span class="block font-bold leading-tight tracking-tight {size}">
+<span class="block font-bold tracking-tight leading-tight proportional-nums {size}">
   <span aria-hidden="true">{text}</span><span class="sr-only">{exact}</span>
 </span>

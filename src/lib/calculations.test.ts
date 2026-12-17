@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bankDifference, calculateBalances, entriesByMonth, matchMessage, monthTotals, newestFirst, overspendMessages, previewBalances, suggestNotes, totalsByNote } from './calculations'
+import { calculateBalances, dailyBalances, entriesByMonth, monthlyTrend, monthTotals, newestFirst, overspendMessages, previewBalances, suggestNotes, totalsByNote } from './calculations'
+import { niceTicks, shortMoney } from './chart'
 import { isLocalDate, localDate, shiftMonth } from './dates'
 import type { Entry } from './model'
 import { money, parseAmount } from './money'
@@ -36,18 +37,35 @@ describe('ledger calculations', () => {
     expect(suggestNotes(named, 'me', 'in')).toEqual(['Website', 'Logo', 'Old', 'Project', 'Salary', 'Advance'])
   })
 
+  it('gives the charts every month and every day, ending at the real balance', () => {
+    const all = [entry('0', 'me', 'out', 500, '2026-10-31'), ...entries.map((item, index) => ({ ...item, date: `2026-12-0${index + 1}` }))]
+    expect(monthlyTrend(all, 'me', '2026-12', 3).map(({ month, income, spent }) => [month, income, spent])).toEqual([
+      ['2026-10', 0n, 500n], ['2026-11', 0n, 0n], ['2026-12', 1_000_000n, 200_000n],
+    ])
+    const days = dailyBalances(opening, all, 'me', '2026-12', today)
+    expect(days).toHaveLength(15)
+    expect(days[0]).toEqual({ date: '2026-12-01', balance: 2_999_500n })
+    expect(days.at(-1)!.balance).toBe(calculateBalances(opening, all).me)
+    expect(dailyBalances(opening, all, 'me', '2026-11', today)).toHaveLength(30)
+    expect(dailyBalances(opening, all, 'me', '2027-01', today)).toEqual([])
+  })
+
+  it('labels chart axes with clean Indian amounts', () => {
+    expect(niceTicks(0, 2_300_000)).toEqual([0, 1_000_000, 2_000_000, 3_000_000])
+    expect(niceTicks(-40_000, 100_000)).toEqual([-50_000, 0, 50_000, 100_000])
+    expect(niceTicks(0, 0)).toEqual([0, 100])
+    expect([50_000, 2_000_000, 15_000_000, -2_000_000_000].map(shortMoney)).toEqual(['₹500', '₹20K', '₹1.5L', '−₹2Cr'])
+  })
+
   it('moves between months across a year', () => {
     expect(shiftMonth('2026-12', 1)).toBe('2027-01')
     expect(shiftMonth('2026-01', -1)).toBe('2025-12')
   })
 
-  it('reconciles the requested balances and exact bank difference', () => {
+  it('reconciles the requested balances', () => {
     const balances = calculateBalances(opening, entries)
     expect(balances).toEqual({ me: 2_800_000n, brother: 2_000_000n, total: 4_800_000n })
     expect(monthTotals(entries, 'me', '2026-12')).toEqual({ income: 1_000_000n, spent: 200_000n, left: 800_000n })
-    expect(bankDifference(4_850_000, balances.total)).toBe(50_000n)
-    expect(bankDifference(4_800_000, balances.total)).toBe(0n)
-    expect(bankDifference(4_799_999, balances.total)).toBe(-1n)
   })
 
   it('handles negative balances and previews an edit or a change of owner', () => {
@@ -61,13 +79,10 @@ describe('ledger calculations', () => {
     expect(calculateBalances(opening, [entry('5', 'brother', 'out', 1_500_001)]).brother).toBe(-1n)
   })
 
-  it('words overspending and bank differences', () => {
+  it('words overspending', () => {
     expect(overspendMessages({ me: 0n, brother: 0n })).toEqual([])
     expect(overspendMessages({ me: -50_000n, brother: 1n })).toEqual(["You have used ₹500 of your brother's money."])
     expect(overspendMessages({ me: 1n, brother: -50_050n })).toEqual(['Your brother has used ₹500.50 of your money.'])
-    expect(matchMessage(0n)).toBe('Matched')
-    expect(matchMessage(50_000n)).toBe('Your bank has ₹500 more than the app.')
-    expect(matchMessage(-1n)).toBe('Your bank has ₹0.01 less than the app.')
   })
 
   it("shows each person's own monthly totals under their filter", () => {

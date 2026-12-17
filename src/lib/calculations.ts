@@ -1,3 +1,4 @@
+import { localDate, shiftMonth } from './dates'
 import type { Entry, EntryType, Owner, Settings } from './model'
 import { money } from './money'
 
@@ -40,6 +41,37 @@ export function monthTotals(entries: readonly Entry[], owner: Owner, month: stri
     else spent += BigInt(entry.amountPaise)
   }
   return { income, spent, left: income - spent }
+}
+
+/** Totals for `count` months ending with `last`, oldest first, including months with no entries. */
+export function monthlyTrend(entries: readonly Entry[], owner: Owner, last: string, count = 6) {
+  return Array.from({ length: count }, (_, index) => {
+    const month = shiftMonth(last, index - count + 1)
+    return { month, ...monthTotals(entries, owner, month) }
+  })
+}
+
+/** One person's balance at the end of each day of a month, stopping at today or the last entry after it. */
+export function dailyBalances(settings: Opening, entries: readonly Entry[], owner: Owner, month: string, today: string) {
+  const changes = new Map<string, bigint>()
+  let balance = BigInt(owner === 'me' ? settings.myOpeningPaise : settings.brotherOpeningPaise)
+  let last = today
+  for (const entry of entries) {
+    if (entry.owner !== owner || entry.date.slice(0, 7) > month) continue
+    if (entry.date < `${month}-01`) balance += signedAmount(entry)
+    else {
+      changes.set(entry.date, (changes.get(entry.date) ?? 0n) + signedAmount(entry))
+      if (entry.date > last) last = entry.date
+    }
+  }
+  const days: { date: string; balance: bigint }[] = []
+  const day = new Date(`${month}-01T12:00:00`)
+  for (let date = localDate(day); date.startsWith(month) && date <= last; date = localDate(day)) {
+    balance += changes.get(date) ?? 0n
+    days.push({ date, balance })
+    day.setDate(day.getDate() + 1)
+  }
+  return days
 }
 
 const noteKey = (note: string) => note.trim().toLowerCase()
@@ -94,15 +126,4 @@ export function entriesByMonth(sortedEntries: readonly Entry[], filter: Owner | 
   return Array.from(groups, ([month, entries]) => ({
     month, entries, ...monthTotals(sortedEntries, filter === 'brother' ? 'brother' : 'me', month),
   }))
-}
-
-export function bankDifference(bankPaise: number, total: bigint): bigint {
-  return BigInt(bankPaise) - total
-}
-
-export function matchMessage(difference: bigint): string {
-  if (difference === 0n) return 'Matched'
-  return difference > 0n
-    ? `Your bank has ${money(difference)} more than the app.`
-    : `Your bank has ${money(-difference)} less than the app.`
 }

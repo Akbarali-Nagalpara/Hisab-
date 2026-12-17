@@ -15,6 +15,7 @@ export interface Entry {
 export interface Settings {
   myOpeningPaise: number
   brotherOpeningPaise: number
+  /** From a bank check that was removed. Kept so saved data and older backups stay valid. */
   lastMatchedAt: string | null
 }
 

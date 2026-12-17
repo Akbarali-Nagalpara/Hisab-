@@ -4,15 +4,15 @@
   let { income, spent, left }: { income: bigint; spent: bigint; left: bigint } = $props()
 </script>
 
-<dl class="space-y-1.5">
-  <div class="flex items-baseline justify-between gap-3">
-    <dt class="text-soft">Income</dt><dd class="font-semibold text-in">{income ? '+' : ''}{money(income)}</dd>
+<dl class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+  <div class="rounded-[1.375rem] bg-deep p-5 text-white max-sm:col-span-2">
+    <dt class="text-mist">{left < 0n ? 'Spent more than earned' : 'Saved'}</dt>
+    <dd class="text-3xl font-bold tracking-tight">{money(left < 0n ? -left : left)}</dd>
   </div>
-  <div class="flex items-baseline justify-between gap-3">
-    <dt class="text-soft">Expenses</dt><dd class="font-semibold text-out">{spent ? '−' : ''}{money(spent)}</dd>
+  <div class="card">
+    <dt class="text-soft">Income</dt><dd class="text-xl font-bold tracking-tight sm:text-3xl">{money(income)}</dd>
   </div>
-  <div class="flex items-baseline justify-between gap-3 border-t border-line pt-2">
-    <dt class="font-semibold">{left < 0n ? 'Spent more than earned' : 'Saved'}</dt>
-    <dd class="text-xl font-bold">{money(left < 0n ? -left : left)}</dd>
+  <div class="card">
+    <dt class="text-soft">Expenses</dt><dd class="text-xl font-bold tracking-tight sm:text-3xl">{money(spent)}</dd>
   </div>
 </dl>

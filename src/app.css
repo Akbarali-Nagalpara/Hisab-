@@ -1,64 +1,33 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/figtree/wght.css';
+@import '@fontsource-variable/manrope/wght.css';
 
-/* "me" and "brother" colours mean a person; "in" and "out" mean income and expense. */
-:root {
-  color-scheme: light dark;
-  --paper: #f1f4fb;
-  --card: #ffffff;
-  --ink: #0f1b3d;
-  --soft: #55607d;
-  --line: #dfe4f0;
-  --tint: #e4e9f6;
-  --me: #1f4fe0;
-  --link: #1f4fe0;
-  --brother: #e8960c;
-  --in: #0a7a4b;
-  --out: #c2341d;
-  --danger: #b3261e;
-  --edge: #8089a3;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0b1020;
-    --card: #151c33;
-    --ink: #eef1fb;
-    --soft: #a3adc9;
-    --line: #2a3357;
-    --tint: #232d4d;
-    --me: #2f5cec;
-    --link: #8facff;
-    --brother: #d98a0f;
-    --in: #4cd08f;
-    --out: #ff8f78;
-    --danger: #ff9a8c;
-    --edge: #7380a6;
-  }
-}
-
-@theme inline {
-  --font-sans: 'Figtree Variable', system-ui, sans-serif;
-  --color-paper: var(--paper);
-  --color-card: var(--card);
-  --color-ink: var(--ink);
-  --color-soft: var(--soft);
-  --color-line: var(--line);
-  --color-tint: var(--tint);
-  --color-me: var(--me);
-  --color-link: var(--link);
-  --color-brother: var(--brother);
-  --color-onbrother: #2b1b00;
-  --color-in: var(--in);
-  --color-out: var(--out);
-  --color-danger: var(--danger);
+/*
+  Green and white. In charts, dark green is me or income and sage is my brother or expenses.
+  They differ in darkness, so they stay readable for colour-blind people. Always label sage: it is pale.
+*/
+@theme {
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+  --color-page: #eef2ef;
+  --color-card: #ffffff;
+  --color-ink: #10241c;
+  --color-soft: #57695f;
+  --color-line: #e2e9e4;
+  --color-tint: #e3eee8;
+  --color-accent: #0c5c42;
+  --color-deep: #0c4a36;
+  --color-mist: #b9d6c9;
+  --color-green: #0f7553;
+  --color-sage: #a9c9b9;
+  --color-danger: #b3261e;
+  --color-edge: #7c8f84;
 }
 
 @layer base {
-  html { background-color: var(--paper); -webkit-text-size-adjust: 100%; }
-  body { color: var(--ink); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; font-variant-numeric: tabular-nums; }
+  html { background-color: var(--color-page); color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body { color: var(--color-ink); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
   button, a, label { touch-action: manipulation; }
   button:not(:disabled) { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
   h1:focus { outline: none; }
 }
 
@@ -67,41 +36,43 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 3.25rem;
+  min-height: 3rem;
   padding: 0.5rem 1.25rem;
-  border-radius: 1rem;
+  border-radius: 0.875rem;
   font-weight: 600;
   text-align: center;
   transition: transform 150ms, background-color 150ms;
   &:active { transform: scale(0.98); }
   &:disabled { opacity: 0.6; }
 }
-@utility btn-main { background: var(--me); color: white; }
-@utility btn-plain { background: var(--tint); color: var(--ink); }
-@utility card { padding: 1.25rem; border-radius: 1.5rem; background: var(--card); }
-@utility split { flex-basis: 0; min-width: 4px; transition: flex-grow 250ms ease-out; }
+@utility btn-main { background-color: var(--color-accent); color: white; }
+@utility btn-plain { background-color: var(--color-tint); color: var(--color-accent); }
+@utility card { min-width: 0; padding: 1.25rem; border-radius: 1.375rem; background: var(--color-card); }
+@utility heading { font-size: 1.0625rem; font-weight: 700; line-height: 1.4; }
 @utility field {
   width: 100%;
   min-width: 0;
   min-height: 3.25rem;
   padding: 0.5rem 1rem;
-  border: 1.5px solid var(--edge);
-  border-radius: 1rem;
-  background: var(--card);
+  border: 1.5px solid var(--color-edge);
+  border-radius: 0.875rem;
+  background: white;
   font-size: 1rem;
-  &[aria-invalid='true'] { border-color: var(--danger); }
+  &[aria-invalid='true'] { border-color: var(--color-danger); }
 }
 
 @keyframes from-right { from { opacity: 0; transform: translateX(24px); } }
 @keyframes from-left { from { opacity: 0; transform: translateX(-24px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-@keyframes arrive { from { opacity: 0; transform: translateY(-10px); background: var(--tint); } }
+@keyframes arrive { from { background: var(--color-tint); } }
+@keyframes grow { from { transform: scaleY(0); } }
 .screen-forward { animation: from-right 200ms ease-out; }
 .screen-back { animation: from-left 200ms ease-out; }
 .rise { animation: rise 200ms ease-out; }
-.arrive { animation: arrive 250ms ease-out 100ms backwards; }
+.arrive { animation: arrive 900ms ease-out; }
+.rise-bar { transform-origin: bottom; animation: grow 450ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 
-dialog::backdrop { background: rgb(5 10 30 / 60%); }
+dialog::backdrop { background: rgb(10 30 22 / 60%); }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }

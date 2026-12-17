@@ -15,8 +15,8 @@
 </button>
 
 <dialog bind:this={dialog} aria-labelledby="install-title"
-  class="m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-3xl bg-card p-6 text-ink open:rise">
-  <h2 id="install-title" class="text-lg font-bold">Install on your phone</h2>
+  class="m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-2xl bg-card p-6 text-ink open:rise">
+  <h2 id="install-title" class="heading">Install on your phone</h2>
   {#if install.steps === 'insecure'}
     <p class="mt-2">This address is not secure, so the phone cannot install from it. Open the app's https:// address and try again.</p>
   {:else if install.steps === 'apple'}

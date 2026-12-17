@@ -9,6 +9,9 @@ class AppState {
   loadFailed = $state(false)
   today = $state(localDate())
   filter = $state<Owner | 'all'>('all')
+  /** The Month screen's choices, kept while the app is open. No month means the current one. */
+  month = $state<string>()
+  monthOwner = $state<Owner>('me')
   justSavedId = $state<string>()
 
   settings = $derived(this.ledger?.settings)

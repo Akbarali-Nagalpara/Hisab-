@@ -48,9 +48,9 @@
 {#if failure}<p role="alert" class="mt-2 text-sm font-medium text-danger">{failure}</p>{/if}
 
 <dialog bind:this={dialog} aria-labelledby="import-title"
-  class="m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-3xl bg-card p-6 text-ink open:rise">
+  class="m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-2xl bg-card p-6 text-ink open:rise">
   {#if backup}
-    <h2 id="import-title" class="text-lg font-semibold">{app.settings ? 'Replace everything in the app?' : 'Import this backup?'}</h2>
+    <h2 id="import-title" class="heading">{app.settings ? 'Replace everything in the app?' : 'Import this backup?'}</h2>
     <p class="mt-2">
       This backup from {new Date(backup.exportedAt).toLocaleDateString('en-IN', { dateStyle: 'long' })} has
       {count(backup.entries.length)}, with starting balances of {money(backup.settings.myOpeningPaise)} for you and

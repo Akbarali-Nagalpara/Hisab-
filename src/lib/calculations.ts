@@ -43,6 +43,33 @@ export function monthTotals(entries: readonly Entry[], owner: Owner, month: stri
   return { income, spent, left: income - spent }
 }
 
+/** Every month that has entries, newest first, with the total of each year and of everything. */
+export function everyMonth(entries: readonly Entry[], owner: Owner) {
+  const empty = () => ({ income: 0n, spent: 0n, left: 0n })
+  const total = empty()
+  const months = new Map<string, ReturnType<typeof empty>>()
+  const years = new Map<string, ReturnType<typeof empty>>()
+  for (const entry of entries) {
+    if (entry.owner !== owner) continue
+    const month = entry.date.slice(0, 7)
+    const year = entry.date.slice(0, 4)
+    if (!months.has(month)) months.set(month, empty())
+    if (!years.has(year)) years.set(year, empty())
+    for (const sum of [months.get(month)!, years.get(year)!, total]) {
+      if (entry.type === 'in') sum.income += BigInt(entry.amountPaise)
+      else sum.spent += BigInt(entry.amountPaise)
+      sum.left = sum.income - sum.spent
+    }
+  }
+  const sorted = [...months].sort(([a], [b]) => b.localeCompare(a)).map(([month, sums]) => ({ month, ...sums }))
+  return {
+    total,
+    years: [...years].sort(([a], [b]) => b.localeCompare(a)).map(([year, sums]) => ({
+      year, ...sums, months: sorted.filter(({ month }) => month.startsWith(year)),
+    })),
+  }
+}
+
 /** Totals for `count` months ending with `last`, oldest first, including months with no entries. */
 export function monthlyTrend(entries: readonly Entry[], owner: Owner, last: string, count = 6) {
   return Array.from({ length: count }, (_, index) => {
@@ -78,13 +105,13 @@ const noteKey = (note: string) => note.trim().toLowerCase()
 
 /** Adds up entries with the same name, so each project or kind of expense is one line, largest first. */
 export function totalsByNote(entries: readonly Entry[], owner: Owner, type: EntryType, month: string) {
-  const groups = new Map<string, { name: string; total: bigint; count: number }>()
+  const groups = new Map<string, { name: string; total: bigint; entries: Entry[] }>()
   for (const entry of entries) {
     if (entry.owner !== owner || entry.type !== type || !entry.date.startsWith(month)) continue
     const key = noteKey(entry.note)
-    const group = groups.get(key) ?? { name: entry.note.trim(), total: 0n, count: 0 }
+    const group = groups.get(key) ?? { name: entry.note.trim(), total: 0n, entries: [] }
     group.total += BigInt(entry.amountPaise)
-    group.count += 1
+    group.entries.push(entry)
     groups.set(key, group)
   }
   return [...groups.values()].sort((a, b) => (a.total === b.total ? 0 : a.total > b.total ? -1 : 1))

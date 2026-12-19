@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateBalances, dailyBalances, entriesByMonth, monthlyTrend, monthTotals, newestFirst, overspendMessages, previewBalances, suggestNotes, totalsByNote } from './calculations'
+import { calculateBalances, dailyBalances, entriesByMonth, everyMonth, monthlyTrend, monthTotals, newestFirst, overspendMessages, previewBalances, suggestNotes, totalsByNote } from './calculations'
 import { niceTicks, shortMoney } from './chart'
 import { isLocalDate, localDate, shiftMonth } from './dates'
 import type { Entry } from './model'
@@ -31,10 +31,28 @@ describe('ledger calculations', () => {
       { ...entry('3', 'me', 'in', 900), note: 'Logo' }, { ...entry('4', 'me', 'in', 5, '2026-11-30'), note: 'Old' },
       { ...entry('5', 'brother', 'in', 7), note: 'His' }, entry('6', 'me', 'in', 1),
     ]
-    expect(totalsByNote(named, 'me', 'in', '2026-12')).toEqual([
-      { name: 'Logo', total: 900n, count: 1 }, { name: 'Website', total: 400n, count: 2 }, { name: '', total: 1n, count: 1 },
+    expect(totalsByNote(named, 'me', 'in', '2026-12').map(({ name, total, entries }) => ({ name, total, ids: entries.map(({ id }) => id) }))).toEqual([
+      { name: 'Logo', total: 900n, ids: ['3'] }, { name: 'Website', total: 400n, ids: ['1', '2'] }, { name: '', total: 1n, ids: ['6'] },
     ])
     expect(suggestNotes(named, 'me', 'in')).toEqual(['Website', 'Logo', 'Old', 'Project', 'Salary', 'Advance'])
+  })
+
+  it('adds up every month, year and everything for one person', () => {
+    const all = [
+      entry('1', 'me', 'out', 300, '2025-12-31'), entry('2', 'me', 'in', 1_000, '2026-01-01'),
+      entry('3', 'me', 'out', 200, '2026-03-05'), entry('4', 'me', 'out', 50, '2026-03-06'),
+      entry('5', 'brother', 'out', 9_999, '2026-03-06'),
+    ]
+    expect(everyMonth(all, 'me')).toEqual({
+      total: { income: 1_000n, spent: 550n, left: 450n },
+      years: [
+        { year: '2026', income: 1_000n, spent: 250n, left: 750n, months: [
+          { month: '2026-03', income: 0n, spent: 250n, left: -250n }, { month: '2026-01', income: 1_000n, spent: 0n, left: 1_000n },
+        ] },
+        { year: '2025', income: 0n, spent: 300n, left: -300n, months: [{ month: '2025-12', income: 0n, spent: 300n, left: -300n }] },
+      ],
+    })
+    expect(everyMonth([], 'me').years).toEqual([])
   })
 
   it('gives the charts every month and every day, ending at the real balance', () => {

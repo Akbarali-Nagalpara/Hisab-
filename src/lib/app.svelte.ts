@@ -1,6 +1,6 @@
 import { calculateBalances, newestFirst } from './calculations'
 import { localDate } from './dates'
-import type { Entry, Ledger, Owner } from './model'
+import type { Entry, EntryType, Ledger, Owner } from './model'
 import { deleteEntry, failureMessage, restoreEntries, watchLedger } from './storage'
 
 class AppState {
@@ -9,6 +9,9 @@ class AppState {
   loadFailed = $state(false)
   today = $state(localDate())
   filter = $state<Owner | 'all'>('all')
+  typeFilter = $state<EntryType | 'all'>('all')
+  /** The name opened in a spending or income list, kept so Back returns to it. */
+  openName = $state<string>()
   /** The Month screen's choices, kept while the app is open. No month means the current one. */
   month = $state<string>()
   monthOwner = $state<Owner>('me')

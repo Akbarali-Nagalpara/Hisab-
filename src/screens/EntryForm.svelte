@@ -35,6 +35,8 @@
     !isNew ? 'Edit entry' : `${owner === 'me' ? 'My' : "Brother's"} ${type === 'in' ? 'income' : 'expense'}`,
   )
   const parsed = $derived(parseAmount(amount))
+  // An expense without a name cannot be traced later.
+  const missingName = $derived(type === 'out' && !note.trim())
   const validDate = $derived(isLocalDate(date))
   const preview = $derived(
     app.settings && parsed.paise !== undefined
@@ -52,7 +54,7 @@
     event.preventDefault()
     submitted = true
     failure = ''
-    if (saving || parsed.paise === undefined || !validDate) return
+    if (saving || parsed.paise === undefined || !validDate || missingName) return
     saving = true
     try {
       await saveEntry(id, { owner, type, amountPaise: parsed.paise, date, note: note.trim() }, isNew)
@@ -74,8 +76,12 @@
       <AmountField label="Amount" bind:value={amount} autofocus={isNew} error={submitted ? parsed.error : undefined} />
 
       <div>
-        <label for="note" class="mb-1.5 block font-medium">{type === 'in' ? 'From which project or person?' : 'Spent on what?'} <span class="font-normal text-soft">(optional)</span></label>
-        <input id="note" type="text" bind:value={note} maxlength="120" autocomplete="off" enterkeyhint="done" class="field" />
+        <label for="note" class="mb-1.5 block font-medium">{type === 'in' ? 'From which project or person?' : 'Spent on what?'}{#if type === 'in'} <span class="font-normal text-soft">(optional)</span>{/if}</label>
+        <input id="note" type="text" bind:value={note} maxlength="120" autocomplete="off" enterkeyhint="done" class="field"
+          aria-invalid={submitted && missingName ? 'true' : undefined} aria-describedby={submitted && missingName ? 'note-error' : undefined} />
+        {#if submitted && missingName}
+          <p id="note-error" role="alert" class="mt-1.5 text-sm font-medium text-danger">Write or choose what it was for.</p>
+        {/if}
         <div class="mt-2 flex flex-wrap gap-2">
           {#each suggestions as name (name)}
             <button type="button" aria-pressed={note.trim() === name} onclick={() => { note = note.trim() === name ? '' : name }}

@@ -10,7 +10,7 @@
   import NoteBars from '../components/NoteBars.svelte'
   import { app } from '../lib/app.svelte'
   import { dailyBalances, monthlyTrend, overspendMessages, totalsByNote } from '../lib/calculations'
-  import { displayDate } from '../lib/dates'
+  import { displayDate, monthLabel } from '../lib/dates'
   import { install } from '../lib/install.svelte'
   import { money } from '../lib/money'
   import { go, goTab } from '../lib/router.svelte'
@@ -20,14 +20,18 @@
   const recent = $derived(app.entries.slice(0, 5))
   const thisMonth = $derived(app.today.slice(0, 7))
   const trend = $derived(monthlyTrend(app.entries, 'me', thisMonth))
-  const saved = $derived(trend[trend.length - 1].left)
+  const current = $derived(trend[trend.length - 1])
   const days = $derived(app.settings ? dailyBalances(app.settings, app.entries, 'me', thisMonth, app.today) : [])
-  const spending = $derived(totalsByNote(app.entries, 'me', 'out', thisMonth).slice(0, 4))
+  const spending = $derived(totalsByNote(app.entries, 'me', 'out', thisMonth))
+  const spentToday = $derived(app.entries.reduce((sum, { owner, type, date, amountPaise }) =>
+    owner === 'me' && type === 'out' && date === app.today ? sum + BigInt(amountPaise) : sum, 0n))
 
-  function openMonth(month: string) {
+  function openMonth(month: string, section?: 'every-month' | 'spending') {
     app.month = month === thisMonth ? undefined : month
     app.monthOwner = 'me'
     goTab('month')
+    // Runs after the new screen has been drawn and moved to its top.
+    if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView())
   }
 </script>
 
@@ -43,7 +47,6 @@
       <section class="rounded-[1.375rem] bg-deep p-5 text-white lg:p-6" aria-label="My money">
         <p class="text-mist">My money</p>
         <Amount name="me" paise={app.balances.me} large />
-        <p class="text-mist">{saved < 0n ? `Spent ${money(-saved)} more than earned this month` : `Saved ${money(saved)} this month`}</p>
         <div class="mt-5 grid grid-cols-2 gap-2.5 lg:mt-6">
           <button type="button" class="btn bg-white text-deep outline-white" onclick={() => go('add/in/me')}><Icon name="plus" size={18} /> Income</button>
           <button type="button" class="btn bg-[#1f6049] text-white outline-white" onclick={() => go('add/out/me')}><Icon name="minus" size={18} /> Expense</button>
@@ -53,6 +56,19 @@
       {#each messages as message (message)}
         <p role="status" class="rise rounded-[1.375rem] border-2 border-danger bg-card px-5 py-3.5 font-semibold text-danger">{message}</p>
       {/each}
+
+      <section class="card" aria-labelledby="this-month">
+        <div class="-mt-2 flex items-center justify-between gap-3">
+          <h2 id="this-month" class="heading">{monthLabel(thisMonth)}</h2>
+          <button type="button" class="-mr-2 min-h-11 rounded-xl px-2 text-sm font-semibold text-accent" onclick={() => openMonth(thisMonth, 'every-month')}>All months</button>
+        </div>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+          <div><dt class="text-sm text-soft">My income</dt><dd class="text-xl font-bold tracking-tight">{money(current.income)}</dd></div>
+          <div><dt class="text-sm text-soft">My expenses</dt><dd class="text-xl font-bold tracking-tight">{money(current.spent)}</dd></div>
+          <div class="border-t border-line pt-3"><dt class="text-sm text-soft">{current.left < 0n ? 'Overspent' : 'Saved'}</dt><dd class="font-semibold">{money(current.left < 0n ? -current.left : current.left)}</dd></div>
+          <div class="border-t border-line pt-3"><dt class="text-sm text-soft">Spent today</dt><dd class="font-semibold">{money(spentToday)}</dd></div>
+        </dl>
+      </section>
 
       <section class="card" aria-label="Brother's money">
         <div class="flex items-center justify-between gap-3">
@@ -114,8 +130,10 @@
       </section>
       {#if spending.length}
         <section class="card">
-          <h2 class="heading mb-3">Where money was spent</h2>
-          <NoteBars rows={spending} />
+          <NoteBars title="Where money was spent" rows={spending} total={current.spent} limit={4} />
+          {#if spending.length > 4}
+            <button type="button" class="btn btn-plain mt-4 w-full text-sm" onclick={() => openMonth(thisMonth, 'spending')}>See all {spending.length}</button>
+          {/if}
         </section>
       {/if}
     </div>

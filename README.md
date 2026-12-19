@@ -14,13 +14,15 @@ Needs Node 22.12 or newer.
 - `npm run build`: type-check and build into `dist/`
 - `npm run preview`: try the finished build, including offline use
 
-## Put it online (Cloudflare Pages)
+## Put it online (Netlify)
 
-Upload the `dist` folder as a Pages project, or connect a Git repository with
-build command `npm run build` and output directory `dist`.
+Publish with build command `npm run build` and publish directory `dist`.
 
-Always publish updates to the **same project and address**. The browser ties saved
+Always publish updates to the **same site and address**. The browser ties saved
 entries to the address, so a new address starts empty (use a backup to move).
+
+An installed app finds a new version by itself each time it is opened. Tap
+**Update now** on Home or in Settings; it never needs reinstalling.
 
 ## Install on a phone
 
@@ -34,6 +36,7 @@ that address in Chrome (Android) or Safari (iPhone) and tap **Install app**.
 - `src/lib/backup.ts`: JSON backup, import checks and CSV
 - `src/screens/`: one file per screen
 - `src/lib/install.svelte.ts`: the Install app button
+- `src/lib/update.svelte.ts`: finding and applying a new version
 - `src/app.css`: the green and white theme (option 3 in `designs/`)
 - `src/components/MonthChart.svelte`, `BalanceChart.svelte`: the charts
 - `public/icon.svg`, `src/components/Logo.svelte`: the logo (the PNG icons are made from it)

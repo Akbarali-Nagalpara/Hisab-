@@ -2,6 +2,7 @@
   import ImportBackup from '../components/ImportBackup.svelte'
   import InstallButton from '../components/InstallButton.svelte'
   import OpeningForm from '../components/OpeningForm.svelte'
+  import UpdateButton from '../components/UpdateButton.svelte'
   import Screen from '../components/Screen.svelte'
   import { app, notify } from '../lib/app.svelte'
   import { createBackup, createCsv, download } from '../lib/backup'
@@ -21,6 +22,11 @@
       <InstallButton />
     </section>
   {/if}
+
+  <section class="card" aria-labelledby="update">
+    <h2 id="update" class="heading">App update</h2>
+    <UpdateButton />
+  </section>
 
   <section class="card" aria-labelledby="opening">
     <h2 id="opening" class="heading">Starting balances</h2>

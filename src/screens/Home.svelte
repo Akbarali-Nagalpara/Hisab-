@@ -39,7 +39,7 @@
   <h1 class="mb-4 lg:sr-only"><Logo /></h1>
 
   {#if update.ready}
-    <button type="button" class="btn btn-main mb-4 w-full text-sm" onclick={update.apply}>A new version is ready. Update now</button>
+    <button type="button" class="btn btn-main mb-4 w-full text-sm" disabled={update.updating} onclick={() => update.apply()}>{update.updating ? 'Updating…' : 'A new version is ready. Update now'}</button>
   {/if}
 
   <div class="grid grid-cols-1 gap-3 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-4.5 xl:grid-cols-[23.75rem_minmax(0,1fr)_18.75rem]">

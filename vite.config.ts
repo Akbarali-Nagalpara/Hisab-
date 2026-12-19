@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     svelte(),
     tailwindcss(),
